@@ -1,0 +1,92 @@
+-- Grow a Garden Cheat
+-- Simple autofarm & pet spawn
+
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+
+-- Anti AFK
+local VirtualUser = game:GetService('VirtualUser')
+LP.Idled:connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new())
+end)
+
+-- Find remotes
+function findRemote(name)
+    for _,v in pairs(game:GetDescendants()) do
+        if v:IsA("RemoteEvent") and string.find(string.lower(v.Name), string.lower(name)) then
+            return v
+        end
+    end
+end
+
+-- Auto farm plants
+function autoFarm()
+    while task.wait(1) do
+        for _,plant in pairs(workspace:GetDescendants()) do
+            if plant:FindFirstChild("Ready") and plant.Ready.Value then
+                local char = LP.Character
+                if char and char:FindFirstChild("HumanoidRootPart") then
+                    char.HumanoidRootPart.CFrame = plant.CFrame + Vector3.new(0,3,0)
+                    local rem = findRemote("harvest")
+                    if rem then rem:FireServer(plant) end
+                    task.wait(0.3)
+                end
+            end
+        end
+    end
+end
+
+-- Spawn pets
+function spawnPets()
+    local pets = {"Dragon","Unicorn","Bee","Butterfly","Frog"}
+    local char = LP.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    
+    for i=1,10 do
+        local pos = hrp.Position + Vector3.new(math.cos(i)*10,0,math.sin(i)*10)
+        local rem = findRemote("spawn") or findRemote("pet")
+        if rem then
+            for _,pet in pairs(pets) do
+                pcall(function() rem:FireServer(pet, pos) end)
+            end
+        end
+        task.wait(0.2)
+    end
+end
+
+-- Simple GUI
+local OrionLib = loadstring(game:HttpGet('https://pastebin.com/raw/vff1bQxP'))()
+local Window = OrionLib:MakeWindow({Name = "Grow a Garden Cheat"})
+
+Window:MakeTab({
+    Name = "Main",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+}):AddToggle({
+    Name = "Auto Farm Plants",
+    Default = false,
+    Callback = function(state)
+        if state then
+            autoFarm()
+        end
+    end
+}):AddButton({
+    Name = "Spawn All Pets",
+    Callback = function()
+        spawnPets()
+    end
+}):AddButton({
+    Name = "Speed Hack (50)",
+    Callback = function()
+        if LP.Character and LP.Character:FindFirstChild("Humanoid") then
+            LP.Character.Humanoid.WalkSpeed = 50
+        end
+    end
+})
+
+OrionLib:Init()
